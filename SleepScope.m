@@ -212,9 +212,9 @@ methods (Access = private)
     function buildUI(obj, name, pos)
         obj.Fig = uifigure('Name', name, 'Position', pos, 'Color',[1 1 1]);
 
-        gl = uigridlayout(obj.Fig, [3 6]);
+        gl = uigridlayout(obj.Fig, [3 2]);
         gl.RowHeight   = {'1x', 44, 30};
-        gl.ColumnWidth = {'1x', 190, 110, 130, 70, 220};
+        gl.ColumnWidth = {'1x', 200};
         gl.Padding     = [12 10 12 10];
 
         obj.Ax = uiaxes(gl);
@@ -230,26 +230,36 @@ methods (Access = private)
         xlabel(obj.Ax, 'Clock time');
 
         obj.RowPanel = uipanel(gl, 'Title','Layers', 'Scrollable','on');
-        obj.RowPanel.Layout.Row = 1; obj.RowPanel.Layout.Column = [2 6];
+        obj.RowPanel.Layout.Row = 1; obj.RowPanel.Layout.Column = 2;
 
         obj.Slider = uislider(gl);
-        obj.Slider.Layout.Row = 2; obj.Slider.Layout.Column = [1 6];
+        obj.Slider.Layout.Row = 2; obj.Slider.Layout.Column = [1 2];
         obj.Slider.MajorTicks = []; obj.Slider.MinorTicks = [];
         obj.Slider.Limits = [0 1]; obj.Slider.Value = 0;
 
-        l1 = uilabel(gl,'Text','Window (min):','HorizontalAlignment','right');
-        l1.Layout.Row = 3; l1.Layout.Column = 3;
+        % Bottom controls live in a nested grid so their widths do not
+        % dictate how wide the Layers panel is.
+        ctrl = uigridlayout(gl, [1 5]);
+        ctrl.Layout.Row = 3; ctrl.Layout.Column = [1 2];
+        ctrl.ColumnWidth = {'1x', 110, 70, 70, 220};
+        ctrl.Padding     = [0 0 0 0];
+        ctrl.ColumnSpacing = 6;
 
-        obj.WinDrop = uidropdown(gl, ...
+        uilabel(ctrl); % spacer
+
+        l1 = uilabel(ctrl,'Text','Window (min):','HorizontalAlignment','right');
+        l1.Layout.Column = 2;
+
+        obj.WinDrop = uidropdown(ctrl, ...
             'Items',{'1','5','15','30','60','120','240','Whole night'}, ...
             'Value','60');
-        obj.WinDrop.Layout.Row = 3; obj.WinDrop.Layout.Column = 4;
+        obj.WinDrop.Layout.Column = 3;
 
-        l2 = uilabel(gl,'Text','Showing:','HorizontalAlignment','right');
-        l2.Layout.Row = 3; l2.Layout.Column = 5;
+        l2 = uilabel(ctrl,'Text','Showing:','HorizontalAlignment','right');
+        l2.Layout.Column = 4;
 
-        obj.RangeLbl = uilabel(gl,'Text','','FontWeight','bold');
-        obj.RangeLbl.Layout.Row = 3; obj.RangeLbl.Layout.Column = 6;
+        obj.RangeLbl = uilabel(ctrl,'Text','','FontWeight','bold');
+        obj.RangeLbl.Layout.Column = 5;
 
         obj.WinDrop.ValueChangedFcn    = @(s,e) obj.refreshLimits();
         obj.Slider.ValueChangingFcn    = @(s,e) obj.scrollTo(e.Value);
