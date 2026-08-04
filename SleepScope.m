@@ -690,16 +690,33 @@ methods (Access = private)
     function updateTicks(obj)
         xl   = obj.Ax.XLim;
         span = diff(xl);
-        cand = [1 5 10 30 60 120 300 600 900 1800 3600 7200 14400];
+        cand = [1 5 10 30 60 120 300 600 900 1800 3600 7200 14400 ...
+                21600 43200 86400 172800];
         step = cand(find(span./cand <= 12, 1, 'first'));
-        if isempty(step), step = 14400; end
+        if isempty(step), step = 172800; end
         ticks = ceil(xl(1)/step)*step : step : xl(2);
-        if span <= 600, fmt = 'HH:mm:ss'; else, fmt = 'HH:mm'; end
+
+        % When the record spans more than a single night (pooled sessions
+        % run across days), bare HH:mm ticks repeat every 24 h and cannot
+        % be told apart, so fold the date into the labels and the range
+        % readout.  A single night stays on the compact clock-only format.
+        multiDay = obj.XMax > 26*3600;
+        if multiDay
+            if     span <= 3600,    fmt = 'HH:mm:ss';
+            elseif span <= 2*86400, fmt = 'dd-MMM HH:mm';
+            else,                   fmt = 'dd-MMM';
+            end
+            rfmt = 'dd-MMM HH:mm:ss';
+        else
+            if span <= 600, fmt = 'HH:mm:ss'; else, fmt = 'HH:mm'; end
+            rfmt = 'HH:mm:ss';
+        end
+
         obj.Ax.XTick      = ticks;
         obj.Ax.XTickLabel = cellstr(string(obj.T0 + seconds(ticks), fmt));
         obj.RangeLbl.Text = sprintf('%s  \x2013  %s', ...
-            char(obj.T0 + seconds(xl(1)), 'HH:mm:ss'), ...
-            char(obj.T0 + seconds(xl(2)), 'HH:mm:ss'));
+            char(obj.T0 + seconds(xl(1)), rfmt), ...
+            char(obj.T0 + seconds(xl(2)), rfmt));
     end
 
     function tf = pointerOverAxes(obj)

@@ -36,28 +36,10 @@ parse(p, varargin{:});
 wantClean = logical(p.Results.WakeCleaned);
 verbose   = logical(p.Results.Verbose);
 
-%% ---- Session list -----------------------------------------------------
-slFile = fullfile(base, subj, [subj '_SessionList.mat']);
-if ~isfile(slFile)
-    error('loadNightSOs:noSessionList', 'Not found: %s', slFile);
-end
-L = load(slFile);
-if ~isfield(L, 'StartDateTime')
-    error('loadNightSOs:noVar', ...
-        '%s does not contain StartDateTime (found: %s).', ...
-        slFile, strjoin(fieldnames(L)', ', '));
-end
-SL = L.StartDateTime;
-
-nightMask = ([SL.NightID] == nightNum);
-if ~any(nightMask)
-    error('loadNightSOs:noNight', 'No sessions with NightID == %d for %s.', ...
-        nightNum, subj);
-end
-nightSess  = SL(nightMask);
-nightIDs   = string({nightSess.SessionID});
-nightTimes = [nightSess.StartDateTime];
-[T0, ~]    = min(nightTimes);
+%% ---- Sessions for the requested night(s) ------------------------------
+% Night selection lives in nightSessions, so nightNum may be a scalar, a
+% vector, or 'all' -- pooling every session of the subject onto one clock.
+[nightIDs, nightTimes, T0] = nightSessions(base, subj, nightNum);
 
 %% ---- Locate detection files -------------------------------------------
 soDir   = fullfile(base, subj, 'SO_Detection');
@@ -159,8 +141,8 @@ SO = struct('tStart', tStart, 'tEnd', tEnd, 'session', sessTag, ...
                         'VariableNames', {'SessionID','StartDateTime','nSOs'}));
 
 if verbose
-    fprintf('\n%s night%d: %d SOs across %d/%d sessions\n', ...
-        subj, nightNum, numel(tStart), nnz(counts>0), numel(counts));
+    fprintf('\n%s %s: %d SOs across %d/%d sessions\n', ...
+        subj, nightLabel(nightNum), numel(tStart), nnz(counts>0), numel(counts));
     disp(SO.sessions);
     if ~isempty(tStart)
         fprintf('SO span: %s to %s (%.2f h into the night)\n\n', ...
