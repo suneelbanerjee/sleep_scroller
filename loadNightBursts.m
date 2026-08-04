@@ -162,15 +162,25 @@ status  = repmat("not found", nS, 1);
 
 % Expected span per session, from this subject's own SessionList: the gap
 % to the next session start.  The final session has no successor, so it
-% inherits the median of the others.
+% inherits the typical spacing of the others.
+%
+% When several nights are pooled onto one timeline, the gap from a night's
+% last session to the next night's first session is the daytime between
+% recordings -- many hours, not a session length.  Left as-is it would make
+% every night's last session look "truncated" against a 14 h expectation, so
+% any gap well above the typical session spacing is treated as a night
+% boundary and replaced by that typical value.  For a single night there are
+% no such gaps and this reduces to the original behaviour.
 [~, chron]  = sort(nightTimes);
 gapSec      = nan(nS,1);
 gapsChron   = seconds(diff(nightTimes(chron)));
-gapSec(chron(1:end-1)) = gapsChron;
 if isempty(gapsChron)
     gapSec(:) = NaN;
 else
-    gapSec(chron(end)) = median(gapsChron);
+    typical                = median(gapsChron);
+    gapsChron(gapsChron > 2*typical) = typical;
+    gapSec(chron(1:end-1)) = gapsChron;
+    gapSec(chron(end))     = typical;
 end
 if ~isempty(p.Results.ExpectedLen)
     gapSec(:) = p.Results.ExpectedLen/1000;
@@ -344,8 +354,8 @@ BU = struct('tStart', tStart, 'tEnd', tEnd, 'nUnits', nUnits, ...
             'byDevice', byDev);
 
 if verbose
-    fprintf('\n%s night%d: %d bursts across %d/%d sessions, %s data%s\n', ...
-        subj, nightNum, numel(tStart), nnz(counts>0), nS, dataFld, ...
+    fprintf('\n%s %s: %d bursts across %d/%d sessions, %s data%s\n', ...
+        subj, nightLabel(nightNum), numel(tStart), nnz(counts>0), nS, dataFld, ...
         ternary(usedTag, sprintf(' (%s)', tag), ' (UNCLEANED)'));
     disp(BU.sessions);
     fprintf('Per session and device (nBursts above are summed across devices):\n');

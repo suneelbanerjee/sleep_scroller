@@ -84,7 +84,7 @@ nChanS  = zeros(nS,1);
 status  = strings(nS,1);
 
 if verbose
-    fprintf('\nWalking %d night-%d session directories under %s\n', nS, nightNum, ripDir);
+    fprintf('\nWalking %d %s session directories under %s\n', nS, nightLabel(nightNum), ripDir);
 end
 
 for k = 1:nS
@@ -230,8 +230,8 @@ RP = struct('tStart', tStart, 'tEnd', tEnd, 'amp', amp, ...
             'channels', chTable);
 
 if verbose
-    fprintf('\n%s night%d: %d MTL ripples, %d/%d sessions, %d channels (offset +%d)\n', ...
-        subj, nightNum, numel(tStart), nnz(counts>0), nS, height(chTable), sampOff);
+    fprintf('\n%s %s: %d MTL ripples, %d/%d sessions, %d channels (offset +%d)\n', ...
+        subj, nightLabel(nightNum), numel(tStart), nnz(counts>0), nS, height(chTable), sampOff);
     disp(RP.sessions);
     disp(RP.channels);
 

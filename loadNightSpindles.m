@@ -49,28 +49,10 @@ ampField = char(p.Results.AmpField);
 ampStat  = lower(char(p.Results.AmpStat));
 verbose  = logical(p.Results.Verbose);
 
-%% ---- Session list -----------------------------------------------------
-slFile = fullfile(base, subj, [subj '_SessionList.mat']);
-if ~isfile(slFile)
-    error('loadNightSpindles:noSessionList', 'Not found: %s', slFile);
-end
-L = load(slFile);
-if ~isfield(L, 'StartDateTime')
-    error('loadNightSpindles:noVar', ...
-        '%s does not contain StartDateTime (found: %s).', ...
-        slFile, strjoin(fieldnames(L)', ', '));
-end
-SL = L.StartDateTime;
-
-nightMask = ([SL.NightID] == nightNum);
-if ~any(nightMask)
-    error('loadNightSpindles:noNight', ...
-        'No sessions with NightID == %d for %s.', nightNum, subj);
-end
-nightSess  = SL(nightMask);
-nightIDs   = string({nightSess.SessionID});
-nightTimes = [nightSess.StartDateTime];
-T0         = min(nightTimes);
+%% ---- Sessions for the requested night(s) ------------------------------
+% Night selection lives in nightSessions, so nightNum may be a scalar, a
+% vector, or 'all' -- pooling every session of the subject onto one clock.
+[nightIDs, nightTimes, T0] = nightSessions(base, subj, nightNum);
 
 %% ---- Locate detection files -------------------------------------------
 spDir   = fullfile(base, subj, 'SpindleDetection');
@@ -198,8 +180,8 @@ SP = struct('tStart', tStart, 'tEnd', tEnd, 'amp', amp, ...
                         'VariableNames', {'SessionID','StartDateTime','nSpindles'}));
 
 if verbose
-    fprintf('\n%s night%d: %d spindles across %d/%d sessions\n', ...
-        subj, nightNum, numel(tStart), nnz(counts>0), numel(counts));
+    fprintf('\n%s %s: %d spindles across %d/%d sessions\n', ...
+        subj, nightLabel(nightNum), numel(tStart), nnz(counts>0), numel(counts));
     disp(SP.sessions);
     if ~isempty(tStart)
         fprintf('Amplitude (%s of %s): min %.3g, median %.3g, max %.3g, %d NaN\n', ...
